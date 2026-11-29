@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
         root.addView(story,new LinearLayout.LayoutParams(-1,dp(145)));
 
         TextView modeNote = new TextView(this);
-        modeNote.setText("آف لائن 2.5D/3D اسٹوری کلپ: 2 یا 3 منٹ کی ویڈیو۔ کرداروں اور مناظر کی پہچان ابھی محدود ہے؛ خودکار وائس اور ہونٹوں کی مکمل مطابقت اس نسخے میں شامل نہیں۔ کسی API چابی کی ضرورت نہیں۔");
+        modeNote.setText("آف لائن 2.5D کارٹون ویڈیو: 2 یا 3 منٹ۔ فون کے موجودہ Text-to-Speech انجن سے کہانی کی آواز بنا کر MP4 میں شامل کی جائے گی؛ کسی API چابی کی ضرورت نہیں۔ اردو آواز کے لیے فون میں اردو وائس ڈیٹا نصب ہونا ضروری ہے۔");
         modeNote.setTextColor(gold);
         modeNote.setTextSize(13);
         modeNote.setPadding(0,dp(14),0,dp(8));
@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
         note.setTextColor(Color.LTGRAY);
         note.setTextSize(12);
         note.setGravity(Gravity.CENTER);
-        note.setText("ویڈیو کی تیاری منتخب دورانیے کے مطابق وقت لے سکتی ہے۔ آواز کی ریکارڈنگ اور مکالموں کے ساتھ ہونٹوں کی ہم آہنگی ابھی اس ورژن میں دستیاب نہیں؛ اسے مکمل فیچر ظاہر نہیں کیا جا رہا۔");
+        note.setText("آواز فون کے TTS انجن سے تیار ہوگی۔ کرداروں کے منہ کی حرکت فی الحال آواز کے الفاظ کے ساتھ حقیقی Lip-sync نہیں ہے؛ یہ سہولت اس ورژن میں شامل نہیں۔");
         root.addView(note);
 
         setContentView(scroll);
@@ -191,32 +191,50 @@ public class MainActivity extends Activity {
         }
         final boolean english = language.getSelectedItemPosition() == 1;
         createButton.setEnabled(false);
-        status.setText("کارٹون ویڈیو تیار کی جا رہی ہے...");
+        status.setText("کہانی کی آواز تیار کی جا رہی ہے...");
         worker.execute(() -> {
             File output = null;
+            File silentVideo = null;
+            File voiceWav = null;
             try {
                 File folder = new File(getExternalFilesDir("Movies"),"MughalAIStudio");
                 if (!folder.exists() && !folder.mkdirs())
                     throw new Exception("Cannot create video folder");
-                output = new File(folder,"Animated_Cartoon_" + System.currentTimeMillis() + ".mp4");
-                final File target = output;
+
+                String stamp = String.valueOf(System.currentTimeMillis());
+                output = new File(folder,"Animated_Cartoon_" + stamp + ".mp4");
+                silentVideo = new File(folder,"silent_" + stamp + ".mp4");
+                voiceWav = new File(folder,"voice_" + stamp + ".wav");
+
+                final File silentTarget = silentVideo;
                 int durationSeconds = duration.getSelectedItemPosition() == 0 ? 120 : 180;
-                VideoRenderer.render(text,target,durationSeconds,english,
+
+                SpeechSynthesizer.createVoiceFile(this,text,english,voiceWav);
+                runOnUiThread(() -> status.setText("2.5D مناظر اور کردار بنائے جا رہے ہیں..."));
+
+                VideoRenderer.render(text,silentTarget,durationSeconds,english,
                         (frame,total) -> runOnUiThread(() ->
                                 status.setText("2.5D ویڈیو تیار ہو رہی ہے: "
                                         + (frame * 100 / Math.max(1,total)) + "%")));
-                String message = saveToGallery(target);
+
+                runOnUiThread(() -> status.setText("آواز کو MP4 ویڈیو کے ساتھ ملایا جا رہا ہے..."));
+                StoryVoiceover.muxWavWithVideo(silentTarget,voiceWav,output);
+
+                String message = saveToGallery(output);
                 runOnUiThread(() -> {
-                    status.setText("اصل اینیمیٹڈ کارٹون ویڈیو بن گئی!\\n" + message);
+                    status.setText("کارٹون ویڈیو آواز سمیت تیار ہو گئی!\\n" + message);
                     createButton.setEnabled(true);
                 });
             } catch (Exception e) {
                 if (output != null && output.exists()) output.delete();
                 String error = e.getMessage() == null ? "Video creation failed" : e.getMessage();
                 runOnUiThread(() -> {
-                    status.setText("Error: " + error);
+                    status.setText("خرابی: " + error);
                     createButton.setEnabled(true);
                 });
+            } finally {
+                if (silentVideo != null && silentVideo.exists()) silentVideo.delete();
+                if (voiceWav != null && voiceWav.exists()) voiceWav.delete();
             }
         });
     }
