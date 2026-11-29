@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
         root.addView(heading);
 
         TextView intro = new TextView(this);
-        intro.setText("YOUR STORY • OFFLINE 3D CARTOON");
+        intro.setText("YOUR STORY • OFFLINE 2.5D CARTOON");
         intro.setTextColor(Color.LTGRAY);
         intro.setGravity(Gravity.CENTER);
         intro.setPadding(0,dp(6),0,dp(18));
@@ -117,7 +117,7 @@ public class MainActivity extends Activity {
                 new String[]{"2 منٹ کی ویڈیو","3 منٹ کی ویڈیو"});
 
         TextView make = addButton(root,
-                "CREATE REAL ANIMATED CARTOON",gold,dark);
+                "CREATE 2.5D CARTOON VIDEO",gold,dark);
         make.setOnClickListener(v -> createVideo());
 
         status = new TextView(this);
@@ -203,7 +203,7 @@ public class MainActivity extends Activity {
                 int durationSeconds = duration.getSelectedItemPosition() == 0 ? 120 : 180;
                 VideoRenderer.render(text,target,durationSeconds,english,
                         (frame,total) -> runOnUiThread(() ->
-                                status.setText("حقیقی 3D ویڈیو تیار ہو رہی ہے: "
+                                status.setText("2.5D ویڈیو تیار ہو رہی ہے: "
                                         + (frame * 100 / Math.max(1,total)) + "%")));
                 String message = saveToGallery(target);
                 runOnUiThread(() -> {
