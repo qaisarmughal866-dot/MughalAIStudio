@@ -104,7 +104,9 @@ final class GLVegetableRenderer {
         float sway=(float)Math.sin(t*0.85f)*0.10f;
         String scene = (sceneText == null ? "" : sceneText).toLowerCase(java.util.Locale.ROOT);
         String whole = (fullStory == null ? "" : fullStory).toLowerCase(java.util.Locale.ROOT);
-        boolean vegetable = hasAny(whole,"آلو","الو","ٹماٹر","potato","tomato");
+        // Select the active cast and setting from the current story beat,
+        // rather than showing every character mentioned anywhere in the story.
+        boolean vegetable = hasAny(scene,"آلو","الو","ٹماٹر","potato","tomato");
         boolean forest = hasAny(scene,"جنگل","درخت","forest","tree");
         boolean sea = hasAny(scene,"سمندر","دریا","کشتی","sea","ocean");
         boolean desert = hasAny(scene,"صحرا","ریگ","desert");
@@ -181,22 +183,24 @@ final class GLVegetableRenderer {
         }
         if (!vegetable) {
             float phase = frame * 0.13f;
-            float actorX = hasAny(whole,"دو","two","دوست","friends") ? -0.95f : 0f;
-            boolean human = hasAny(whole,"لڑکا","لڑکی","بچہ","بچی","آدمی","عورت","بادشاہ","شہزادی","انسان","boy","girl","child","king","princess","man","woman","farmer");
-            boolean lion = hasAny(whole,"شیر","lion");
-            boolean rabbit = hasAny(whole,"خرگوش","rabbit");
-            boolean bird = hasAny(whole,"پرند","چڑیا","کبوتر","bird","sparrow","pigeon");
-            boolean dog = hasAny(whole,"کتا","کتے","dog","puppy");
-            boolean snake = hasAny(whole,"سانپ","snake");
-            boolean fish = hasAny(whole,"مچھلی","مچھلیاں","fish");
-            boolean run = hasAny(whole,"دوڑ","بھاگ","race","run","running");
-            boolean fly = hasAny(whole,"اڑ","پرواز","fly","flying");
-            boolean isTalking = hasAny(whole,"کہا","بول","بات","کہتا","کہتی","said","speak","talk");
-            boolean wave = hasAny(whole,"سلام","ہاتھ ہلایا","خوش آمدید","welcome","wave","waved");
-            float gait = run ? 0.8f : 0.38f;
+            float actorX = hasAny(scene,"دو","two","دوست","friends") ? -0.95f : 0f;
+            boolean human = hasAny(scene,"لڑکا","لڑکی","بچہ","بچی","آدمی","عورت","بادشاہ","شہزادی","انسان","boy","girl","child","king","princess","man","woman","farmer");
+            boolean lion = hasAny(scene,"شیر","lion");
+            boolean rabbit = hasAny(scene,"خرگوش","rabbit");
+            boolean bird = hasAny(scene,"پرند","چڑیا","کبوتر","bird","sparrow","pigeon");
+            boolean dog = hasAny(scene,"کتا","کتے","dog","puppy");
+            boolean snake = hasAny(scene,"سانپ","snake");
+            boolean fish = hasAny(scene,"مچھلی","مچھلیاں","fish");
+            boolean run = hasAny(scene,"دوڑ","بھاگ","race","run","running");
+            boolean fly = hasAny(scene,"اڑ","پرواز","fly","flying");
+            boolean isTalking = hasAny(scene,"کہا","بول","بات","کہتا","کہتی","said","speak","talk");
+            boolean wave = hasAny(scene,"سلام","ہاتھ ہلایا","خوش آمدید","welcome","wave","waved");
+            float gait = run ? 0.95f : 0.42f;
+            float walkOffset = (float)Math.sin(phase*0.55f) * (run ? 0.34f : 0.13f);
+            actorX += walkOffset;
             if (human || (!lion && !rabbit && !bird && !dog && !snake && !fish)) {
                 drawHumanoid(actorX, -0.35f, phase, gait, isTalking, wave, 0.20f,0.43f,0.78f);
-                if (hasAny(whole,"دو","two","دوست","friends")) drawHumanoid(1.55f,-0.35f,phase+1.4f,gait,isTalking,false,0.72f,0.28f,0.22f);
+                if (hasAny(scene,"دو","two","دوست","friends")) drawHumanoid(1.55f-walkOffset,-0.35f,phase+1.4f,gait,isTalking,false,0.72f,0.28f,0.22f);
             }
             if (lion) drawQuadruped(-0.25f,-0.55f,phase,gait,0.78f,0.46f,0.12f,true);
             if (rabbit) drawQuadruped(0.25f,-0.62f,phase,gait,0.83f,0.80f,0.70f,false);
