@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
         root.addView(story,new LinearLayout.LayoutParams(-1,dp(145)));
 
         TextView modeNote = new TextView(this);
-        modeNote.setText("آف لائن 3D آزمائشی ورژن: انسانوں اور منتخب جانوروں کے بنیادی 3D کردار، سادہ حرکت اور کہانی کے مطابق چند ماحول۔ کسی API چابی یا ادائیگی کی ضرورت نہیں۔");
+        modeNote.setText("آف لائن 2.5D/3D اسٹوری کلپ: 2 یا 3 منٹ کی ویڈیو۔ کرداروں اور مناظر کی پہچان ابھی محدود ہے؛ خودکار وائس اور ہونٹوں کی مکمل مطابقت اس نسخے میں شامل نہیں۔ کسی API چابی کی ضرورت نہیں۔");
         modeNote.setTextColor(gold);
         modeNote.setTextSize(13);
         modeNote.setPadding(0,dp(14),0,dp(8));
@@ -114,7 +114,7 @@ public class MainActivity extends Activity {
         language = addSpinner(root,"Caption Language",
                 new String[]{"اردو","English"});
         duration = addSpinner(root,"Animated Clip Length",
-                new String[]{"8-second real animated clip"});
+                new String[]{"2 منٹ کی ویڈیو","3 منٹ کی ویڈیو"});
 
         TextView make = addButton(root,
                 "CREATE REAL ANIMATED CARTOON",gold,dark);
@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
         note.setTextColor(Color.LTGRAY);
         note.setTextSize(12);
         note.setGravity(Gravity.CENTER);
-        note.setText("یہ نسخہ مختصر 8 سیکنڈ کی 3D ویڈیو بناتا ہے۔ کرداروں اور مناظر کی پہچان ابھی بنیادی الفاظ کے ذریعے ہوتی ہے؛ ہر کہانی کے لیے مکمل خودکار فلم سازی ابھی موجود نہیں۔");
+        note.setText("ویڈیو کی تیاری منتخب دورانیے کے مطابق وقت لے سکتی ہے۔ آواز کی ریکارڈنگ اور مکالموں کے ساتھ ہونٹوں کی ہم آہنگی ابھی اس ورژن میں دستیاب نہیں؛ اسے مکمل فیچر ظاہر نہیں کیا جا رہا۔");
         root.addView(note);
 
         setContentView(scroll);
@@ -200,7 +200,8 @@ public class MainActivity extends Activity {
                     throw new Exception("Cannot create video folder");
                 output = new File(folder,"Animated_Cartoon_" + System.currentTimeMillis() + ".mp4");
                 final File target = output;
-                VideoRenderer.render(text,target,8,english,
+                int durationSeconds = duration.getSelectedItemPosition() == 0 ? 120 : 180;
+                VideoRenderer.render(text,target,durationSeconds,english,
                         (frame,total) -> runOnUiThread(() ->
                                 status.setText("حقیقی 3D ویڈیو تیار ہو رہی ہے: "
                                         + (frame * 100 / Math.max(1,total)) + "%")));
