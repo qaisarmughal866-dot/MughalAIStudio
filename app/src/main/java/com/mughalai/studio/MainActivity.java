@@ -26,7 +26,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
-    private EditText story, apiKey;
+    private EditText story;
     private Spinner duration, language;
     private TextView status, createButton;
     private final ExecutorService worker =
@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
         root.addView(heading);
 
         TextView intro = new TextView(this);
-        intro.setText("YOUR STORY • YOUR CARTOON");
+        intro.setText("YOUR STORY • OFFLINE 2.5D CARTOON");
         intro.setTextColor(Color.LTGRAY);
         intro.setGravity(Gravity.CENTER);
         intro.setPadding(0,dp(6),0,dp(18));
@@ -104,39 +104,20 @@ public class MainActivity extends Activity {
         story.setBackground(box(Color.rgb(24,57,47)));
         root.addView(story,new LinearLayout.LayoutParams(-1,dp(145)));
 
-        TextView apiLabel = new TextView(this);
-        apiLabel.setText("fal.ai API Key");
-        apiLabel.setTextColor(gold);
-        apiLabel.setTextSize(15);
-        apiLabel.setPadding(0,dp(16),0,dp(5));
-        root.addView(apiLabel);
-
-        apiKey = new EditText(this);
-        apiKey.setTextColor(Color.WHITE);
-        apiKey.setHintTextColor(Color.LTGRAY);
-        apiKey.setHint("اپنی fal.ai چابی یہاں درج کریں");
-        apiKey.setSingleLine(true);
-        apiKey.setInputType(android.text.InputType.TYPE_CLASS_TEXT |
-                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        apiKey.setPadding(dp(14),dp(12),dp(14),dp(12));
-        apiKey.setBackground(box(Color.rgb(24,57,47)));
-        apiKey.setText(getSharedPreferences("mughal_settings",MODE_PRIVATE)
-                .getString("fal_api_key",""));
-        root.addView(apiKey,new LinearLayout.LayoutParams(-1,dp(54)));
-
-        TextView apiNote = new TextView(this);
-        apiNote.setText("ویڈیو بنانے کے لیے fal.ai اکاؤنٹ میں رقم یا کریڈٹ ہونا ضروری ہے۔ اپنی API چابی کسی کو نہ دیں۔");
-        apiNote.setTextColor(Color.LTGRAY);
-        apiNote.setTextSize(12);
-        root.addView(apiNote);
+        TextView modeNote = new TextView(this);
+        modeNote.setText("آف لائن 2.5D کارٹون ویڈیو: 2 یا 3 منٹ۔ فون کے موجودہ Text-to-Speech انجن سے کہانی کی آواز بنا کر MP4 میں شامل کی جائے گی؛ کسی API چابی کی ضرورت نہیں۔ اردو آواز کے لیے فون میں اردو وائس ڈیٹا نصب ہونا ضروری ہے۔");
+        modeNote.setTextColor(gold);
+        modeNote.setTextSize(13);
+        modeNote.setPadding(0,dp(14),0,dp(8));
+        root.addView(modeNote);
 
         language = addSpinner(root,"Caption Language",
                 new String[]{"اردو","English"});
         duration = addSpinner(root,"Animated Clip Length",
-                new String[]{"8-second real animated clip"});
+                new String[]{"2 منٹ کی ویڈیو","3 منٹ کی ویڈیو"});
 
         TextView make = addButton(root,
-                "CREATE REAL ANIMATED CARTOON",gold,dark);
+                "CREATE 2.5D CARTOON VIDEO",gold,dark);
         make.setOnClickListener(v -> createVideo());
 
         status = new TextView(this);
@@ -149,7 +130,7 @@ public class MainActivity extends Activity {
         note.setTextColor(Color.LTGRAY);
         note.setTextSize(12);
         note.setGravity(Gravity.CENTER);
-        note.setText("یہ نسخہ ایک مختصر 8 سیکنڈ کی متحرک ویڈیو بناتا ہے۔ لمبی کہانی کے لیے کئی ویڈیو کلپس درکار ہوں گے۔");
+        note.setText("آواز فون کے TTS انجن سے تیار ہوگی۔ کرداروں کے منہ کی حرکت فی الحال آواز کے الفاظ کے ساتھ حقیقی Lip-sync نہیں ہے؛ یہ سہولت اس ورژن میں شامل نہیں۔");
         root.addView(note);
 
         setContentView(scroll);
@@ -209,39 +190,51 @@ public class MainActivity extends Activity {
             return;
         }
         final boolean english = language.getSelectedItemPosition() == 1;
-        final String falKey = apiKey.getText().toString().trim();
-        if (falKey.isEmpty()) {
-            apiKey.setError("fal.ai API چابی درج کریں");
-            status.setText("ویڈیو بنانے کے لیے fal.ai کی چابی درج کریں۔");
-            return;
-        }
-        getSharedPreferences("mughal_settings",MODE_PRIVATE).edit()
-                .putString("fal_api_key",falKey).apply();
-
         createButton.setEnabled(false);
-        status.setText("کارٹون ویڈیو تیار کی جا رہی ہے...");
+        status.setText("کہانی کی آواز تیار کی جا رہی ہے...");
         worker.execute(() -> {
             File output = null;
+            File silentVideo = null;
+            File voiceWav = null;
             try {
                 File folder = new File(getExternalFilesDir("Movies"),"MughalAIStudio");
                 if (!folder.exists() && !folder.mkdirs())
                     throw new Exception("Cannot create video folder");
-                output = new File(folder,"Animated_Cartoon_" + System.currentTimeMillis() + ".mp4");
-                final File target = output;
-                VeoVideoGenerator.generate(text,falKey,english,target,
-                        message -> runOnUiThread(() -> status.setText(message)));
-                String message = saveToGallery(target);
+
+                String stamp = String.valueOf(System.currentTimeMillis());
+                output = new File(folder,"Animated_Cartoon_" + stamp + ".mp4");
+                silentVideo = new File(folder,"silent_" + stamp + ".mp4");
+                voiceWav = new File(folder,"voice_" + stamp + ".wav");
+
+                final File silentTarget = silentVideo;
+                int durationSeconds = duration.getSelectedItemPosition() == 0 ? 120 : 180;
+
+                SpeechSynthesizer.createVoiceFile(this,text,english,voiceWav);
+                runOnUiThread(() -> status.setText("2.5D مناظر اور کردار بنائے جا رہے ہیں..."));
+
+                VideoRenderer.render(text,silentTarget,durationSeconds,english,
+                        (frame,total) -> runOnUiThread(() ->
+                                status.setText("2.5D ویڈیو تیار ہو رہی ہے: "
+                                        + (frame * 100 / Math.max(1,total)) + "%")));
+
+                runOnUiThread(() -> status.setText("آواز کو MP4 ویڈیو کے ساتھ ملایا جا رہا ہے..."));
+                StoryVoiceover.muxWavWithVideo(silentTarget,voiceWav,output);
+
+                String message = saveToGallery(output);
                 runOnUiThread(() -> {
-                    status.setText("اصل اینیمیٹڈ کارٹون ویڈیو بن گئی!\\n" + message);
+                    status.setText("کارٹون ویڈیو آواز سمیت تیار ہو گئی!\\n" + message);
                     createButton.setEnabled(true);
                 });
             } catch (Exception e) {
                 if (output != null && output.exists()) output.delete();
                 String error = e.getMessage() == null ? "Video creation failed" : e.getMessage();
                 runOnUiThread(() -> {
-                    status.setText("Error: " + error);
+                    status.setText("خرابی: " + error);
                     createButton.setEnabled(true);
                 });
+            } finally {
+                if (silentVideo != null && silentVideo.exists()) silentVideo.delete();
+                if (voiceWav != null && voiceWav.exists()) voiceWav.delete();
             }
         });
     }
